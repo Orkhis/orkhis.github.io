@@ -1,821 +1,367 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Personal Portfolio - Orkhis Walid</title>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Walid Orkhis · Applied AI Engineer</title>
+  <meta name="description" content="Walid Orkhis, Applied AI Engineer in Paris. LLMs, agentic systems and machine learning shipped to production at SLB. Available for a CDI." />
+  <meta name="theme-color" content="#04070d" />
+  <meta property="og:title" content="Walid Orkhis · Applied AI Engineer" />
+  <meta property="og:description" content="LLMs, agentic systems and ML, shipped to production. A career told as a football match." />
+  <meta property="og:image" content="images/Image.webp" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>" />
 
-    <!-- bootstrap css cdn link  -->
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"  
-      integrity="sha384-rbsA2VBKQhggwzxH7pPCaAqO46MgnOM80zW1RWuH61DGLwZJEdK2Kadq2F9CUG65"
-      crossorigin="anonymous"
-    />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.css" />
+  <link rel="stylesheet" href="css/style.css" />
 
-    <!-- custom css file -->
-    <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
 
-    <!-- google font link -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+  <!-- Pre-match loader -->
+  <div id="loader" aria-hidden="true">
+    <div class="loader-inner">
+      <div class="loader-ball"></div>
+      <p class="loader-text">Floodlights on<span id="loaderPct">…</span></p>
+    </div>
+  </div>
 
-    <!-- bootstrap icon cdn link  -->
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.4/font/bootstrap-icons.css"
-    />
+  <!-- 3D stage -->
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="labels" aria-hidden="true"></div>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="goalFlash" aria-hidden="true"><span>GOAL</span></div>
 
-    <!-- for adding animation to website we have use AOS library 
-    AOS Library css file cdn link -->
-    <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
-
-    <!-- jquery cdn link  -->
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
-  </head>
-  <body>
-    <!-- navbar starts -->
-    <nav
-      id="navbar-top"
-      class="navbar navbar-expand-lg navbar-light bg-white sticky-top"
-    >
-      <div class="container-fluid px-5">
-        <a class="navbar-brand fw-bold fs-2" href="#" style="color: #3f396d"
-          >Portfolio</a
-        >
-        <button
-          class="nav-menu d-md-none"
-          type="button"
-          data-bs-toggle="collapse"
-          data-bs-target="#navbarNav"
-        >
-          <i class="bi bi-menu-button-fill"></i>
-        </button>
-        <div
-          class="collapse navbar-collapse justify-content-center"
-          id="navbarNav"
-        >
-          <ul class="navbar-nav gap-4" style="font-size: 1.1rem">
-            <li class="nav-item">
-              <a class="nav-link" aria-current="page" href="#">Home</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="#service">Skills</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="#about">About</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="#portfolio">Portfolio</a>
-            </li>
-           
-          </ul>
-        </div>
-        <button class="c-btn ms-4 py-2 px-4 rounded-pill d-none d-md-block">Contact</button>
-      </div>
+  <!-- Broadcast HUD -->
+  <header class="hud">
+    <a class="scorebug" href="#kickoff" aria-label="Back to top">
+      <span class="sb-team sb-home">W. ORKHIS</span>
+      <span class="sb-score"><b id="scoreHome">0</b><i>–</i><b id="scoreAway">0</b></span>
+      <span class="sb-team sb-away">NEXT CLUB</span>
+      <span class="sb-clock"><span id="clock">0'</span></span>
+      <span class="sb-chapter" id="chapter">Kick-off</span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#journey">Journey</a>
+      <a href="#setpieces">Projects</a>
+      <a href="#formation">Skills</a>
+      <a href="#profile">Profile</a>
+      <a href="#contact">Contact</a>
     </nav>
-    <!-- navbar ends here -->
+    <a class="btn btn-small" href="cv/Walid_Orkhis_CV_EN.pdf" download>CV ↓</a>
+  </header>
 
-    <!-- home section starts  -->
-    <section class="home pt-5 pb-5" id="home">
-        <div class="row justify-content-evenly align-middle">
-          <!-- here data-aos is used for adding aos animation  -->
-          <div class="col-10 col-md-6 text-center text-md-start" data-aos="slide-right">
-            <h2 style="color: #3f396d">
-              Hello! I Am <br /><span class="c-orange">Walid Orkhis</span>
-            </h2>
-            <p class="text-muted">
-              I am a 3rd-year engineering student at Télécom Saint-Étienne, passionate about software development, 
-              artificial intelligence, and process automation.
-            </p>
-            <button class="c-btn h-btn mt-3 py-3 px-5 rounded-pill">
-              Contact Me
-            </button>
-            <a href="" class="link ms-4 d-none">View My Projects</a>
-          </div>
-          <div class="col-10 col-md-4 d-none d-md-block">
-            <img src="images/Image.webp" class="img-fluid" alt="" />
-          </div>
-        </div>
-      </section>
-      <!-- home section ends here -->
-  
+  <main id="main">
 
-    <!-- expertise section starts -->
-    <section class="expertise mt-5" id="service">
-        <div class="heading text-center">
-          <small>My Skills</small>
-            <h3>
-            Showcase of My <br />
-            Technical Skills
-            </h3>
+    <!-- ===================== KICK-OFF ===================== -->
+    <section id="kickoff" class="chapter hero" data-shot="kickoff" data-title="Kick-off">
+      <div class="hero-inner">
+        <p class="eyebrow"><span class="live-dot"></span> Live · Paris · Matchday 2026</p>
+        <h1 class="hero-name" id="heroName">Walid<br />Orkhis</h1>
+        <p class="hero-role">Applied AI Engineer</p>
+        <p class="hero-lede">
+          I build <strong>LLM and agentic systems</strong> and put them in production.
+          At SLB I took an agentic Text-to-SQL platform, an OCR pipeline and a forecasting app
+          from first idea to tools that teams use every day.
+        </p>
+        <div class="hero-cta">
+          <span class="pill"><span class="pill-dot"></span>Available for a CDI · Paris · France · Remote EU</span>
         </div>
-        <div class="row justify-content-evenly mt-5">
-          <div class="col-10 col-md-4" data-aos="fade-up">
-            <div class="service-card">
-              <div class="img">
-                <img
-                  src="images/service-icon1.png"
-                  class="w-25 img-fluid img"
-                  alt=""
-                />
-              </div>
-              <div class="content mt-3">
-                <h4>Software Development</h4>
-                <p class="text-muted">
-                  Expertise in Python, Java, and C++ for building efficient, scalable, and optimized applications.
-                </p>
-                <a href="https://github.com/Orkhis" class="link">Read More</a>
-              </div>
-            </div>
-          </div>
-          <div class="col-md-4 col-10" data-aos="fade-up">
-            <div class="service-card">
-              <div class="img">
-                <img
-                  src="images/service-icon2.png"
-                  class="w-25 img-fluid img"
-                  alt=""
-                />
-              </div>
-              <div class="content mt-3">
-                <h4>Database Management</h4>
-                <p class="text-muted">
-                  Skilled in SQL, SQLite, and database optimization for seamless data storage and retrieval.
-                </p>
-                <a href="https://github.com/Orkhis" class="link">Read More</a>
-              </div>
-            </div>
-          </div>
-          <div class="col-md-4 col-10" data-aos="fade-up">
-            <div class="service-card">
-              <div class="img">
-                <img
-                  src="images/service-icon3.png"
-                  class="w-25 img-fluid img"
-                  alt=""
-                />
-              </div>
-              <div class="content mt-3">
-                <h4>Machine Learning & AI</h4>
-                <p class="text-muted">
-                  Experience in neural networks, TensorFlow, and scikit-learn for AI-driven applications.
-                </p>
-                <a href="https://github.com/Orkhis" class="link">Read More</a>
-              </div>
-            </div>
-          </div>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="#journey">Watch the move</a>
+          <a class="btn" href="#setpieces">Skip to projects</a>
         </div>
-      </section>
-      <!-- expertise section ends here -->
+      </div>
+      <div class="scroll-hint" aria-hidden="true"><span>Scroll to kick off</span><i></i></div>
+    </section>
 
-    <!-- skill section starts -->
-    <section class="skill mt-5 py-5" id="about">
-      <div class="row justify-content-evenly">
-        <div class="col-10 col-md-5 skill-with-progress" data-aos="slide-right">
-          <div class="row justify-content-evenly">
-            <div class="col-10 col-md-6">
-              <div class="progress-card ms-3 ms-md-0">
-                <div class="circular-progress python">
-                  <span class="progress-value python-progress">80%</span>
-                </div>
-                <br />
-                <span class="text">Python</span>
-              </div>
-            </div>
-            <div class="col-10 col-md-6 mt-4 mt-md-0">
-              <div class="progress-card ms-3 ms-md-0">
-                <div class="circular-progress java">
-                  <span class="progress-value java-progress">90%</span>
-                </div>
-                <br />
-                <span class="text">Java</span>
-              </div>
-            </div>
-          </div>
-          <div class="row justify-content-evenly mt-4">
-            <div class="col-10 col-md-6">
-              <div class="progress-card ms-3 ms-md-0">
-                <div class="circular-progress cplusplus">
-                  <span class="progress-value cplusplus-progress">75%</span>
-                </div>
-                <br />
-                <span class="text">C++</span>
-              </div>
-            </div>
-            <div class="col-10 col-md-6 mt-4 mt-md-0">
-              <div class="progress-card ms-3 ms-md-0">
-                <div class="circular-progress sql">
-                  <span class="progress-value sql-progress">70%</span>
-                </div>
-                <br>
-                <span class="text">SQL & Databases</span>
-              </div>
-            </div>
-          </div>
+    <!-- ===================== JOURNEY ===================== -->
+    <section id="journey" class="chapter" data-title="The journey">
+      <div class="chapter-intro" data-shot="journey-intro" data-title="The journey">
+        <div class="panel panel-intro reveal">
+          <p class="kicker">First half · The journey</p>
+          <h2>Five passes.<br />One move.</h2>
+          <p>From maths and physics in prépa to AI in production. Keep scrolling and follow the ball.</p>
         </div>
-        <div class="col-10 col-md-5 skill-detail" data-aos="slide-left">
-          <div class="heading mt-5 mt-md-3">
-            <small>My Skills</small>
-            <h3>Technical & Analytical Expertise</h3>
-            <p class="text-muted">
-              Strong foundation in software development, algorithms, and artificial intelligence.
-              Experience in object-oriented programming, machine learning, and data analysis.
-            </p>
-            <p class="text-muted">
-              Skilled in DevOps, CI/CD, and cloud computing technologies, ensuring scalable and efficient applications.
-            </p>
-            
+      </div>
+
+      <div class="steps" data-shot="journey" data-title="The journey">
+        <article class="step" data-step="0">
+          <div class="panel step-card">
+            <p class="step-meta"><span class="num">01</span> 2020 – 2023 · Lycée Jean Moulin</p>
+            <h3>Prépa MPSI / MP</h3>
+            <p>Three years of intensive mathematics and physics. That's where I built the base: proofs, modelling and working under pressure.</p>
+            <p class="chips"><span>Mathematics</span><span>Physics</span><span>Modelling</span></p>
           </div>
+        </article>
+        <article class="step" data-step="1">
+          <div class="panel step-card">
+            <p class="step-meta"><span class="num">02</span> 2023 – 2026 · Saint-Étienne</p>
+            <h3>Télécom Saint-Étienne</h3>
+            <p>Engineering degree, specialised in <strong>Data &amp; Artificial Intelligence</strong>. Machine learning, deep learning, data engineering and software engineering, with real projects alongside the courses.</p>
+            <p class="chips"><span>Engineering degree</span><span>Data &amp; AI</span></p>
+          </div>
+        </article>
+        <article class="step" data-step="2">
+          <div class="panel step-card">
+            <p class="step-meta"><span class="num">03</span> Summer 2023 · Casablanca</p>
+            <h3>TotalEnergies <small>Data Engineer Intern</small></h3>
+            <p>Automated pipelines that collect, clean, transform and consolidate data from several sources. Built the Power BI dashboards that teams used for operational monitoring.</p>
+            <p class="chips"><span>ETL</span><span>Python</span><span>SQL</span><span>Power BI</span></p>
+          </div>
+        </article>
+        <article class="step" data-step="3">
+          <div class="panel step-card">
+            <p class="step-meta"><span class="num">04</span> Summer 2025 · Casablanca</p>
+            <h3>Akwa Group <small>AI Intern</small></h3>
+            <p>Built an enterprise RAG assistant over internal documentation: semantic chunking, embeddings, FAISS retrieval. I then connected it to AI agents through A2A.</p>
+            <p class="chips"><span>RAG</span><span>LangChain</span><span>FAISS</span><span>A2A</span></p>
+          </div>
+        </article>
+        <article class="step" data-step="4">
+          <div class="panel step-card">
+            <p class="step-meta"><span class="num">05</span> Sep 2025 – Sep 2026 · Paris</p>
+            <h3>SLB <small>Machine Learning &amp; AI Engineer (apprentice)</small></h3>
+            <p>Shipped three AI applications to production on GCP: an agentic Text-to-SQL platform used across finance, HR and operations, an OCR and computer-vision pipeline, and a workforce forecasting app built with the SLB AI Lab. I worked with several Product Owners to turn business needs into AI use cases.</p>
+            <p class="chips"><span>Gemini</span><span>LangGraph</span><span>BigQuery</span><span>FastAPI</span><span>React</span><span>GCP</span></p>
+          </div>
+        </article>
+        <article class="step step-goal" data-step="5">
+          <div class="panel step-card goal-card">
+            <p class="step-meta"><span class="num">⚽</span> Now</p>
+            <h3 class="goal-title">Next pass:<br /><em>your team.</em></h3>
+            <p>I'm looking for a <strong>CDI</strong> as an AI / GenAI Engineer, ML Engineer, Data Scientist or Forward Deployed Engineer. Available now.</p>
+            <a class="btn btn-primary" href="#contact">Open the transfer window</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===================== SET PIECES / PROJECTS ===================== -->
+    <section id="setpieces" class="chapter" data-title="Set pieces">
+      <div class="chapter-intro" data-shot="setpieces-intro" data-title="Set pieces">
+        <div class="panel panel-intro reveal">
+          <p class="kicker">Second half · Set pieces</p>
+          <h2>Five projects,<br />drawn as passing moves.</h2>
+          <p>Each system is a team: components pass work to one another, like players. Scroll through a project and the ball follows its architecture, one pass at a time.</p>
+        </div>
+      </div>
+
+      <!-- Project 1 -->
+      <article class="project" data-shot="proj" data-proj="0" data-title="AskRP">
+        <div class="panel project-panel">
+          <p class="kicker"><span class="tag-club">SLB</span> 2025 – 2026 · Production</p>
+          <h3>AskRP <span>Agentic Data Platform</span></h3>
+          <p class="lede">Finance, HR and operations teams ask questions about their data in plain language and get a verified answer, a chart and an export. No SQL, no waiting for a new dashboard.</p>
+          <ol class="move">
+            <li><b>Router</b> identifies the business domain of the question</li>
+            <li><b>Schema scout</b> picks tables and dimensions using metadata, business rules and a knowledge graph</li>
+            <li><b>Gemini</b> writes the SQL</li>
+            <li><b>Guardrails</b>: read-only, allow-listed datasets, BigQuery dry run</li>
+            <li><b>BigQuery</b> runs the query, then the answer comes back as a summary, chart, CSV, Excel or PDF</li>
+          </ol>
+          <p class="role"><b>My role:</b> I led it on my own, from the first proof of concept to a production app. I built the full stack (React/TypeScript, Python/FastAPI, LangGraph), checked the results against Power BI reports with the Product Owners, and connected AskRP to SLB's central AI platform through A2A.</p>
+          <p class="chips"><span>Gemini</span><span>LangGraph</span><span>Text-to-SQL</span><span>BigQuery</span><span>FastAPI</span><span>React / TS</span><span>PostgreSQL</span><span>A2A</span><span>SSO</span><span>GCP</span></p>
+        </div>
+      </article>
+
+      <!-- Project 2 -->
+      <article class="project" data-shot="proj" data-proj="1" data-title="OCR pipeline">
+        <div class="panel project-panel">
+          <p class="kicker"><span class="tag-club">SLB</span> 2026 · Production</p>
+          <h3>Field-report OCR <span>Computer vision pipeline</span></h3>
+          <p class="lede">Job execution reports arrived as scanned PDFs, and someone had to type the client evaluations in by hand. Now they flow straight into a database and a Power BI report.</p>
+          <ol class="move">
+            <li><b>Inbox worker</b> collects new PDFs from a shared mailbox (Microsoft Graph)</li>
+            <li><b>Mistral OCR</b> on Vertex AI turns each page into Markdown</li>
+            <li><b>Gemini</b> extracts structured fields: activity, client, dates, ratings</li>
+            <li><b>OpenCV</b> aligns the scans and detects ticked boxes</li>
+            <li><b>Human check</b> in Streamlit, then <b>PostgreSQL</b> with deduplication, then <b>Power BI</b></li>
+          </ol>
+          <p class="role"><b>My role:</b> I turned a one-month proof of concept into a scheduled pipeline deployed on GCP, with error handling, reprocessing that is safe to repeat, and human validation where the model is unsure.</p>
+          <p class="chips"><span>Mistral OCR</span><span>Gemini</span><span>OpenCV</span><span>PyMuPDF</span><span>Streamlit</span><span>PostgreSQL</span><span>Vertex AI</span></p>
+        </div>
+      </article>
+
+      <!-- Project 3 -->
+      <article class="project" data-shot="proj" data-proj="2" data-title="Workforce Planner">
+        <div class="panel project-panel">
+          <p class="kicker"><span class="tag-club">SLB · AI Lab</span> 2025 – 2026 · Production</p>
+          <h3>Workforce Planner <span>Forecasting &amp; crew sizing</span></h3>
+          <p class="lede">How many people will each region, business line and job category need next month? And what drives the size of a crew on a job?</p>
+          <ol class="move">
+            <li><b>BigQuery history</b> plus revenue signals (log-transformed)</li>
+            <li><b>Ten models compete</b>: linear, KNN, ARIMA / ARIMAX, exponential smoothing, Holt, Holt-Winters, naive</li>
+            <li><b>Backtest</b> on an expanding window (24 months to train, 12-month horizon)</li>
+            <li><b>Model ranking</b> by sMAPE, with AIC / BIC to break ties</li>
+            <li><b>Forecast</b> with uncertainty, delivered in a Streamlit app</li>
+          </ol>
+          <p class="role"><b>My role:</b> With the SLB AI Lab, I quantified the operational drivers of crew size and built a crew-sizing model that gives uncertainty estimates. I built the forecasting pipeline and deployed it with Docker on GCP.</p>
+          <p class="chips"><span>Time series</span><span>statsmodels</span><span>pmdarima</span><span>scikit-learn</span><span>pandas</span><span>BigQuery</span><span>Streamlit</span><span>Docker</span></p>
+        </div>
+      </article>
+
+      <!-- Project 4 -->
+      <article class="project" data-shot="proj" data-proj="3" data-title="Enterprise RAG">
+        <div class="panel project-panel">
+          <p class="kicker"><span class="tag-club">Akwa Group</span> Summer 2025</p>
+          <h3>Enterprise RAG <span>Agentic search assistant</span></h3>
+          <p class="lede">Employees search internal documentation in natural language and get answers grounded in the right passages.</p>
+          <ol class="move">
+            <li><b>Ingestion</b> of internal documents</li>
+            <li><b>Semantic chunking</b> and <b>embeddings</b></li>
+            <li><b>FAISS</b> vector index</li>
+            <li><b>Retriever</b> selects the useful passages</li>
+            <li><b>LLM</b> answers in context, and other agents can call it through <b>A2A</b></li>
+          </ol>
+          <p class="role"><b>My role:</b> I designed and built the whole retrieval pipeline and connected it to an agent workflow.</p>
+          <p class="chips"><span>RAG</span><span>LangChain</span><span>FAISS</span><span>Embeddings</span><span>A2A</span><span>Python</span></p>
+        </div>
+      </article>
+
+      <!-- Project 5 -->
+      <article class="project" data-shot="proj" data-proj="4" data-title="Attack detection">
+        <div class="panel project-panel">
+          <p class="kicker"><span class="tag-club">with ReachFive</span> Feb – Jun 2025</p>
+          <h3>AI attack detection <span>ML + LLM security</span></h3>
+          <p class="lede">Spot suspicious activity in application and authentication logs, explain it, and propose new detection rules.</p>
+          <ol class="move">
+            <li><b>Auth &amp; app logs</b> turned into features</li>
+            <li><b>ML models</b> and <b>heuristic rules</b> score events</li>
+            <li><b>Suspicious events</b> are passed to an LLM</li>
+            <li><b>The LLM</b> explains what happened</li>
+            <li>It drafts <b>candidate rules</b>, which feed back into detection</li>
+          </ol>
+          <p class="role"><b>My role:</b> I built the hybrid ML and heuristic detection system and the LLM layer that turns attack patterns into candidate rules.</p>
+          <p class="chips"><span>Machine learning</span><span>LLMs</span><span>Log analysis</span><span>Python</span></p>
+        </div>
+      </article>
+    </section>
+
+    <!-- ===================== FORMATION / SKILLS ===================== -->
+    <section id="formation" class="chapter" data-shot="formation" data-title="Formation 4-3-3">
+      <div class="panel formation-panel reveal">
+        <p class="kicker">Tactics · Formation 4-3-3</p>
+        <h2>How my skills line up</h2>
+        <div class="lines">
+          <div class="line line-att"><h4>Attack · GenAI &amp; agents</h4><p>LLMs, RAG, LangChain, LangGraph, MCP, A2A, Text-to-SQL, agentic workflows, LLM guardrails</p></div>
+          <div class="line line-mid"><h4>Midfield · Machine learning</h4><p>scikit-learn, PyTorch, TensorFlow, XGBoost, time-series forecasting, computer vision (OpenCV, OCR)</p></div>
+          <div class="line line-def"><h4>Defence · Data &amp; cloud</h4><p>Python, SQL, GCP, BigQuery, Vertex AI, PostgreSQL, MongoDB, vector search, ETL</p></div>
+          <div class="line line-gk"><h4>Goalkeeper · MLOps &amp; engineering</h4><p>FastAPI, React / TypeScript, Docker, CI/CD, Git, PyTest, monitoring, SSO / IAM</p></div>
+          <div class="line line-bench"><h4>Bench · AI coding</h4><p>Claude Code, GitHub Copilot, OpenAI Codex. I split work into small tasks, read what they generate, review and test.</p></div>
+        </div>
+        <p class="cert"><span class="pill-dot"></span>In preparation: Google Cloud Certified – Professional Agentic Architect</p>
+      </div>
+    </section>
+
+    <!-- ===================== PLAYER PROFILE ===================== -->
+    <section id="profile" class="chapter" data-shot="profile" data-title="Player profile">
+      <div class="profile-wrap">
+        <div class="fut-card reveal" id="futCard">
+          <div class="fut-shine"></div>
+          <div class="fut-top">
+            <div class="fut-rating"><b>AI</b><span>ENG</span></div>
+            <img src="images/Image.webp" alt="Walid Orkhis" class="fut-photo" />
+          </div>
+          <p class="fut-name">ORKHIS</p>
+          <div class="fut-stats">
+            <div><b data-count="3">3</b><span>apps in prod</span></div>
+            <div><b data-count="3">3</b><span>clubs</span></div>
+            <div><b data-count="5">5</b><span>AI projects</span></div>
+            <div><b data-count="3">3</b><span>languages</span></div>
+          </div>
+          <p class="fut-foot">Paris · Applied AI Engineer</p>
+        </div>
+
+        <div class="panel profile-panel reveal">
+          <p class="kicker">Player profile</p>
+          <h2>Walid Orkhis</h2>
+          <p>Engineer based in Paris. I trained in mathematics and physics in prépa, graduated from Télécom Saint-Étienne in Data &amp; AI, and spent my apprenticeship at SLB building AI tools that people actually use.</p>
+          <p>I like to own a product end to end: talk to users, build it, put it in production and check the numbers against the source of truth.</p>
+          <dl class="facts">
+            <div><dt>Education</dt><dd>Engineering degree, Data &amp; AI, Télécom Saint-Étienne (2023 – 2026) · Prépa MPSI/MP, Lycée Jean Moulin (2020 – 2023)</dd></div>
+            <div><dt>Languages</dt><dd>Arabic (native) · French (fluent) · English (professional, used daily with international teams at SLB)</dd></div>
+            <div><dt>Looking for</dt><dd>CDI · AI / GenAI Engineer, ML Engineer, Data Scientist, Forward Deployed Engineer</dd></div>
+          </dl>
+          <p class="football-line">⚽ Football is my obsession. I read a system the way I read a match: who has the ball, where the space is, and what the next pass should be. That's why this site looks like a stadium.</p>
         </div>
       </div>
     </section>
-    <!-- skill section end here -->
 
-
-       <!-- portfolio section starts here -->
-       <section class="portfolio" id="portfolio">
-        <div class="heading text-center pt-5">
-          <small>My Work</small>
-          <h3>Check Out My Projects</h3>
-        </div>
-  
-        <div id="myBtnContainer" class="text-center mt-4">
-          <button class="filter-item" data-filter="all">All</button>
-          <button class="filter-item" data-filter="devops">DevOps</button>
-          <button class="filter-item" data-filter="ai">AI & Machine Learning</button>
-          <button class="filter-item" data-filter="java">Java Applications</button>
-        </div>
-        <div class="portfolio-body">
-          <div class="row justify-content-evenly px-4">
-            <div class="post col-md-4 devops all col-10 mt-3 mt-md-0" data-aos="fade-up">
-              <div class="card">
-                <img src="images/agent.jpg" class="card-img-top" alt="Server Monitoring" />
-                <div class="card-body text-center">
-                  <h4 class="card-title">DevOps Server Monitoring Tool</h4>
-                  <span class="badge bg-secondary badge-pill">Python</span>
-                  <span class="badge bg-secondary badge-pill">Docker</span>
-                  <span class="badge bg-secondary badge-pill">CI/CD</span><br />
-                  <a href="https://github.com/Orkhis/Monitoring-Agent" class="link">Read More</a>
-                </div>
-              </div>
-            </div>
-            <div class="post col-md-4 java all col-10 mt-3 mt-md-0" data-aos="fade-up">
-              <div class="card">
-                <img src="images/comics.png" class="card-img-top" alt="Comics Management" />
-                <div class="card-body text-center">
-                  <h4 class="card-title">Comics Management & Recommendation</h4>
-                  <span class="badge bg-secondary badge-pill">Java</span>
-                  <span class="badge bg-secondary badge-pill">Swing</span>
-                  <span class="badge bg-secondary badge-pill">SQLite</span><br />
-                  <a href="https://github.com/Orkhis/Comics_App" class="read-more-btn link">Read More</a>
-                </div>
-              </div>
-            </div>
-            <div class="post col-md-4 ai all col-10 mt-3 mt-md-0" data-aos="fade-up">
-              <div class="card">
-                <img src="images/melanome.jpg" class="card-img-top" alt="Melanoma Detection" />
-                <div class="card-body text-center">
-                  <h4 class="card-title">Melanoma Detection with AI</h4>
-                  <span class="badge bg-secondary badge-pill">Python</span>
-                  <span class="badge bg-secondary badge-pill">Machine Learning</span>
-                  <span class="badge bg-secondary badge-pill">Neural Networks</span><br />
-                  <a href="https://github.com/Orkhis/Detection-de-melanome-de-la-peau" class="read-more-btn link">Read More</a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      <!-- portfolio section ends here -->
-<!--  testimonial section starts here	
-  <section class="testimonial mt-5 pt-5" id="testimonial">
-    <div class="row justify-content-evenly">
-    <div class="col-md-4 col-10" data-aos="slide-right">
-      <img src="images/tastimonials-img.png" class="img-fluid" alt="" />
-    </div>
-    <div class="col-md-6 col-10 mt-5" data-aos="slide-left">
-      <div class="heading">
-      <small>Testimonials</small>
-      <h3>Happy Clients Feedback</h3>
-      <div
-        id="carouselExampleControls"
-        class="carousel slide"
-        data-bs-ride="carousel"
-      >
-        <div class="carousel-inner">
-        <div class="carousel-item active">
-          <div class="row justify-content-evenly">
-          <div class="col-2 text-center">
-            <i class="bi bi-quote"></i>
-          </div>
-          <div class="col-10">
-            <p class="text-muted">
-            Quisruam est, qui dolorem ipsum quia dolor sit amet,
-            consecteaur aeci velit, sed quia non numquam eius modi
-            tempora incidunt ut lao magnam aliquam quaerat ...
-            </p>
-            <h4>Kevin Andrew</h4>
-            <small class="fs-6 text-muted">CEO of Company</small>
-          </div>
-          </div>
-        </div>
-        <div class="carousel-item">
-          <div class="row justify-content-evenly">
-          <div class="col-2 text-center">
-            <i class="bi bi-quote"></i>
-          </div>
-          <div class="col-10">
-            <p class="text-muted">
-            Quisruam est, qui dolorem ipsum quia dolor sit amet,
-            consecteaur aeci velit, sed quia non numquam eius modi
-            tempora incidunt ut lao magnam aliquam quaerat ...
-            </p>
-            <h4>Kevin Andrew</h4>
-            <small class="fs-6 text-muted">CEO of Company</small>
-          </div>
-          </div>
-        </div>
-        <div class="carousel-item">
-          <div class="row justify-content-evenly">
-          <div class="col-2 text-center">
-            <i class="bi bi-quote"></i>
-          </div>
-          <div class="col-10">
-            <p class="text-muted">
-            Quisruam est, qui dolorem ipsum quia dolor sit amet,
-            consecteaur aeci velit, sed quia non numquam eius modi
-            tempora incidunt ut lao magnam aliquam quaerat ...
-            </p>
-            <h4>Kevin Andrew</h4>
-            <small class="fs-6 text-muted">CEO of Company</small>
-          </div>
-          </div>
-        </div>
-        </div>
-        <button
-        class="nextprev-btn rounded-pill prev-btn"
-        type="button"
-        data-bs-target="#carouselExampleControls"
-        data-bs-slide="prev"
-        >
-        <i class="bi bi-arrow-left-circle-fill prev"></i>
-        <span class="visually-hidden">Previous</span>
-        </button>
-        <button
-        class="nextprev-btn rounded-pill next-btn"
-        type="button"
-        data-bs-target="#carouselExampleControls"
-        data-bs-slide="next"
-        >
-        <i class="bi bi-arrow-right-circle-fill next"></i>
-        <span class="visually-hidden">Next</span>
-        </button>
-      </div>
-      </div>
-    </div>
-    </div>
-  </section>
--->
-
-    <!-- blog section starts 
-    <section class="blog mt-5 pb-5" id="blog">
-      <div class="heading text-center pt-5">
-        <small>Latest News</small>
-        <h3>Blog & Articles</h3>
-      </div>
-      <div class="row justify-content-evenly px-4 mt-4" data-aos="fade-up">
-        <div class="blogpost col-md-4 col-10 mt-2 mt-md-0 game all">
-          <div class="card">
-            <img
-              src="images/2048game.png"
-              class="card-img-top rounded-4"
-              alt="..."
-            />
-            <div class="card-body px-4">
-              <small>By Pawan Kumavat</small
-              ><span class="ms-3">Mar 8,2022</span>
-              <h4 class="card-title">
-                <a href="">Quis autem vea eum iure reprehenderit</a>
-              </h4>
-              <p class="text-muted">
-                Dolor repellendus temporibus autem quibusdam officiis debitis
-                rerum nece aibus minima veniam.
-              </p>
-              <a href="#" class="read-more-btn link" data-bs-toggle="modal" data-bs-target="#exampleModal1">Read More</a>
-            </div>
-          </div>
-        </div>
-        <div class="blogpost col-md-4 col-10 mt-5 mt-md-0 website all">
-          <div class="card">
-            <img
-              src="images/currency-converter.png"
-              class="card-img-top rounded-4"
-              alt="..."
-            />
-            <div class="card-body px-4">
-              <small>By Pawan Kumavat</small
-              ><span class="ms-3">Mar 8,2022</span>
-              <h4 class="card-title">
-                <a href="">Quis autem vea eum iure reprehenderit</a>
-              </h4>
-              <p class="text-muted">
-                Dolor repellendus temporibus autem quibusdam officiis debitis
-                rerum nece aibus minima veniam.
-              </p>
-              <a href="#" class="read-more-btn link" data-bs-toggle="modal" data-bs-target="#exampleModal2">Read More</a>
-            </div>
-          </div>
-        </div>
-        <div class="blogpost col-md-4 col-10 mt-5 mt-md-0 webapp all">
-          <div class="card">
-            <img
-              src="images/dictionary.png"
-              class="card-img-top rounded-4"
-              alt="..."
-            />
-            <div class="card-body px-4">
-              <small>By Pawan Kumavat</small
-              ><span class="ms-3">Mar 8,2022</span>
-              <h4 class="card-title">
-                <a href="">Quis autem vea eum iure reprehenderit</a>
-              </h4>
-              <p class="text-muted">
-                Dolor repellendus temporibus autem quibusdam officiis debitis
-                rerum nece aibus minima veniam.
-              </p>
-              <a href="#" class="read-more-btn link" data-bs-toggle="modal" data-bs-target="#exampleModal3">Read More</a>
-            </div>
-          </div>
-        </div>
-        <div class="modal fade" id="exampleModal1" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
-          <div class="modal-dialog">
-            <div class="modal-content">
-              
-                <button type="button" class="btn-c rounded-pill" data-bs-dismiss="modal"><i class="bi bi-x-circle-fill"></i></button>
-              
-              <div class="modal-body px-4">
-                <div class="img">
-                  <img src="images/2048game.png" class="img-fluid" alt="">
-                </div>
-                <div class="content mt-3">
-                  <small>By Pawan Kumavat</small
-                    ><span class="text-muted ms-2">Mar 8,2022</span>
-                  <h4 class="card-title mt-3">Quis autem vea eum iure reprehenderit</h4>
-                  <div class="social-links mt-4">
-                      <button href="" class="rounded-pill dribble">
-                        <i class="bi bi-dribbble"></i>
-                      </button>
-                      <button href="" class="rounded-pill whatsapp">
-                        <i class="bi bi-whatsapp"></i>
-                      </button>
-                      <button href="" class="rounded-pill behance">
-                        <i class="bi bi-behance"></i>
-                      </button>
-                  </div>
-                  <p class="text-muted mt-3">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nullam tempor eros a tellus auctor, nec suscipit nunc dignissim. Ut suscipit gravida augue sed elementum. Sed sed luctus nisl. Donec scelerisque nisi in sodales mattis. Vestibulum suscipit odio ac enim blandit sollicitudin. Aliquam ultrices sem quis urna placerat interdum. Etiam rutrum, quam sagittis tristique mollis, libero arcu scelerisque erat, eget tincidunt eros diam quis nunc.</p>
-                </div>
-              </div>
-              <div class="heading px-2">
-                <h3 class="fs-3 ms-3">Leave A Comment</h3>
-              </div>
-              <div class="contact-form ms-3 mt-3 pb-4 px-2">
-                <div class="mb-3">
-                  <input
-                    type="text"
-                    class="form-control"
-                    id="exampleFormControlInput1"
-                    placeholder="Name"
-                  />
-                </div>
-                <div class="mb-3">
-                  <input
-                    type="email"
-                    class="form-control"
-                    id="exampleFormControlInput1"
-                    placeholder="E-mail"
-                  />
-                </div>
-                <div class="mb-3">
-                  <input
-                    type="text"
-                    class="form-control"
-                    id="exampleFormControlInput1"
-                    placeholder="Mobile No."
-                  />
-                </div>
-                <div class="mb-3">
-                  <textarea
-                    class="form-control"
-                    id="exampleFormControlTextarea1"
-                    placeholder="Message"
-                    rows="5"
-                  ></textarea>
-                </div>
-                <button class="c-btn h-btn mt-3 py-2 px-4 rounded-pill">
-                  Submit
-                </button>
-              </div>
-              
-            </div>
-          </div>
-        </div>
-        <div class="modal fade" id="exampleModal2" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
-          <div class="modal-dialog">
-            <div class="modal-content">
-              
-                <button type="button" class="btn-c rounded-pill" data-bs-dismiss="modal"><i class="bi bi-x-circle-fill"></i></button>
-              
-              <div class="modal-body px-4">
-                <div class="img">
-                  <img src="images/currency-converter.png" class="img-fluid" alt="">
-                </div>
-                <div class="content mt-3">
-                  <small>By Pawan Kumavat</small
-                    ><span class="text-muted ms-2 ms-md-0">Mar 8,2022</span>
-                  <h4 class="card-title mt-3">Quis autem vea eum iure reprehenderit</h4>
-                  <div class="social-links mt-4">
-                      <button href="" class="rounded-pill dribble">
-                        <i class="bi bi-dribbble"></i>
-                      </button>
-                      <button href="" class="rounded-pill whatsapp">
-                        <i class="bi bi-whatsapp"></i>
-                      </button>
-                      <button href="" class="rounded-pill behance">
-                        <i class="bi bi-behance"></i>
-                      </button>
-                  </div>
-                  <p class="text-muted mt-3">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nullam tempor eros a tellus auctor, nec suscipit nunc dignissim. Ut suscipit gravida augue sed elementum. Sed sed luctus nisl. Donec scelerisque nisi in sodales mattis. Vestibulum suscipit odio ac enim blandit sollicitudin. Aliquam ultrices sem quis urna placerat interdum. Etiam rutrum, quam sagittis tristique mollis, libero arcu scelerisque erat, eget tincidunt eros diam quis nunc.</p>
-                </div>
-              </div>
-              <div class="heading px-2">
-                <h3 class="fs-3 ms-3">Leave A Comment</h3>
-              </div>
-              <div class="contact-form ms-3 mt-3 pb-4 px-2">
-                <div class="mb-3">
-                  <input
-                    type="text"
-                    class="form-control"
-                    id="exampleFormControlInput1"
-                    placeholder="Name"
-                  />
-                </div>
-                <div class="mb-3">
-                  <input
-                    type="email"
-                    class="form-control"
-                    id="exampleFormControlInput1"
-                    placeholder="E-mail"
-                  />
-                </div>
-                <div class="mb-3">
-                  <input
-                    type="text"
-                    class="form-control"
-                    id="exampleFormControlInput1"
-                    placeholder="Mobile No."
-                  />
-                </div>
-                <div class="mb-3">
-                  <textarea
-                    class="form-control"
-                    id="exampleFormControlTextarea1"
-                    placeholder="Message"
-                    rows="5"
-                  ></textarea>
-                </div>
-                <button class="c-btn h-btn mt-3 py-2 px-4 rounded-pill">
-                  Submit
-                </button>
-              </div>
-              
-            </div>
-          </div>
-        </div>
-        <div class="modal fade" id="exampleModal3" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
-          <div class="modal-dialog">
-            <div class="modal-content">
-              
-                <button type="button" class="btn-c rounded-pill" data-bs-dismiss="modal"><i class="bi bi-x-circle-fill"></i></button>
-              
-              <div class="modal-body px-4">
-                <div class="img">
-                  <img src="images/dictionary.png" class="img-fluid" alt="">
-                </div>
-                <div class="content mt-3">
-                  <small>By Pawan Kumavat</small
-                    ><span class="text-muted ms-2 ms-md-0">Mar 8,2022</span>
-                  <h4 class="card-title mt-3">Quis autem vea eum iure reprehenderit</h4>
-                  <div class="social-links mt-4">
-                      <button href="" class="rounded-pill dribble">
-                        <i class="bi bi-dribbble"></i>
-                      </button>
-                      <button href="" class="rounded-pill whatsapp">
-                        <i class="bi bi-whatsapp"></i>
-                      </button>
-                      <button href="" class="rounded-pill behance">
-                        <i class="bi bi-behance"></i>
-                      </button>
-                  </div>
-                  <p class="text-muted mt-3">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nullam tempor eros a tellus auctor, nec suscipit nunc dignissim. Ut suscipit gravida augue sed elementum. Sed sed luctus nisl. Donec scelerisque nisi in sodales mattis. Vestibulum suscipit odio ac enim blandit sollicitudin. Aliquam ultrices sem quis urna placerat interdum. Etiam rutrum, quam sagittis tristique mollis, libero arcu scelerisque erat, eget tincidunt eros diam quis nunc.</p>
-                </div>
-              </div>
-              <div class="heading px-2">
-                <h3 class="fs-3 ms-3">Leave A Comment</h3>
-              </div>
-              <div class="contact-form ms-3 mt-3 pb-4 px-2">
-                <div class="mb-3">
-                  <input
-                    type="text"
-                    class="form-control"
-                    id="exampleFormControlInput1"
-                    placeholder="Name"
-                  />
-                </div>
-                <div class="mb-3">
-                  <input
-                    type="email"
-                    class="form-control"
-                    id="exampleFormControlInput1"
-                    placeholder="E-mail"
-                  />
-                </div>
-                <div class="mb-3">
-                  <input
-                    type="text"
-                    class="form-control"
-                    id="exampleFormControlInput1"
-                    placeholder="Mobile No."
-                  />
-                </div>
-                <div class="mb-3">
-                  <textarea
-                    class="form-control"
-                    id="exampleFormControlTextarea1"
-                    placeholder="Message"
-                    rows="5"
-                  ></textarea>
-                </div>
-                <button class="c-btn h-btn mt-3 py-2 px-4 rounded-pill">
-                  Submit
-                </button>
-              </div>
-              
-            </div>
-          </div>
+    <!-- ===================== OTHER MATCHES ===================== -->
+    <section id="others" class="chapter" data-shot="others" data-title="Other matches">
+      <div class="panel others-panel reveal">
+        <p class="kicker">Other matches</p>
+        <h2>Side projects</h2>
+        <div class="others-grid">
+          <a class="other" href="https://github.com/Orkhis/agent-control" target="_blank" rel="noopener">
+            <span class="o-tag">In development</span>
+            <h4>Agent Control</h4>
+            <p>One visual interface for AI agents, projects and the state of Git repositories, with a repo-import agent.</p>
+            <span class="o-link">GitHub →</span>
+          </a>
+          <a class="other" href="https://github.com/Orkhis/Monitoring-Agent" target="_blank" rel="noopener">
+            <span class="o-tag">DevOps</span>
+            <h4>Server Monitoring Platform</h4>
+            <p>A lightweight Python agent collects system metrics, and a web UI shows server health in real time. Docker, CI/CD.</p>
+            <span class="o-link">GitHub →</span>
+          </a>
+          <a class="other" href="https://github.com/Orkhis/Detection-de-melanome-de-la-peau" target="_blank" rel="noopener">
+            <span class="o-tag">Deep learning</span>
+            <h4>Melanoma Detection</h4>
+            <p>Skin-lesion image classification with convolutional neural networks.</p>
+            <span class="o-link">GitHub →</span>
+          </a>
+          <a class="other" href="https://github.com/Orkhis/Comics_App" target="_blank" rel="noopener">
+            <span class="o-tag">App</span>
+            <h4>Comics App</h4>
+            <p>A web app to browse and explore comics.</p>
+            <span class="o-link">GitHub →</span>
+          </a>
         </div>
       </div>
     </section>
-   -->
 
-    <!-- contact section starts -->
-    <section class="contact py-5" id="contact">
-      <div class="heading text-center">
-      <small>Get in Touch</small>
-      <h3>Any Questions? Feel Free to Contact</h3>
-      </div>
-      <div class="row justify-content-evenly mt-5">
-      <div class="col-md-5 col-10 contact-details" data-aos="slide-right">
-        <div class="row justify-content-evenly">
-        <div class="col-1">
-          <i class="bi bi-geo-alt-fill"></i>
-        </div>
-        <div class="col-11">
-          <p>Saint-Étienne, France</p>
-        </div>
-        </div>
-        <div class="row justify-content-evenly">
-        <div class="col-1">
-          <i class="bi bi-telephone-fill"></i>
-        </div>
-        <div class="col-11">
-          <p>+33 6 05 88 64 11</p>
-        </div>
-        </div>
-        <div class="row justify-content-evenly">
-        <div class="col-1">
-          <i class="bi bi-send-fill"></i>
-        </div>
-        <div class="col-11">
-          <p><a href="mailto:orkhiswalid@gmail.com">orkhiswalid@gmail.com</a></p>
-        </div>
-        </div>
-        <div class="row justify-content-evenly">
-        <div class="col-1">
-          <i class="bi bi-globe-americas"></i>
-        </div>
-        <div class="col-11">
-          <p><a href="https://github.com/Orkhis" target="_blank">github.com/Orkhis</a></p>
-        </div>
-        </div>
-        <div class="row justify-content-evenly">
-        <div class="col-1">
-          <i class="bi bi-linkedin"></i>
-        </div>
-        <div class="col-11">
-          <p><a href="https://www.linkedin.com/in/orkhiswalid" target="_blank">linkedin.com/in/orkhiswalid</a></p>
-        </div>
+    <!-- ===================== TRANSFER WINDOW / CONTACT ===================== -->
+    <section id="contact" class="chapter" data-shot="contact" data-title="Transfer window">
+      <div class="panel contact-panel reveal">
+        <p class="kicker"><span class="live-dot"></span> Transfer window · Open</p>
+        <h2>Let's sign.</h2>
+        <p class="lede">Available now for a <strong>CDI</strong> in AI or data: AI / GenAI Engineer, ML Engineer, Data Scientist, Forward Deployed Engineer. Based in Paris, open to anywhere in France and remote in Europe.</p>
+        <div class="contact-links">
+          <a class="btn btn-primary" href="mailto:orkhiswalid@gmail.com">orkhiswalid@gmail.com</a>
+          <a class="btn" href="https://www.linkedin.com/in/walid-orkhis-4b1523287" target="_blank" rel="noopener">LinkedIn</a>
+          <a class="btn" href="https://github.com/Orkhis" target="_blank" rel="noopener">GitHub</a>
+          <a class="btn" href="cv/Walid_Orkhis_CV_EN.pdf" download>Download CV</a>
         </div>
       </div>
-      <div class="col-md-5 col-10 mt-3 mt-md-0" data-aos="slide-left">
-        <div class="contact-form">
-        <div class="mb-3">
-          <input
-          type="text"
-          class="form-control"
-          id="exampleFormControlInput1"
-          placeholder="Name"
-          />
-        </div>
-        <div class="mb-3">
-          <input
-          type="email"
-          class="form-control"
-          id="exampleFormControlInput1"
-          placeholder="E-mail"
-          />
-        </div>
-        <div class="mb-3">
-          <textarea
-          class="form-control"
-          id="exampleFormControlTextarea1"
-          placeholder="Message"
-          rows="5"
-          ></textarea>
-        </div>
-        <button class="c-btn h-btn mt-3 py-3 px-5 rounded-pill">
-          Submit
-        </button>
-        </div>
-      </div>
-      </div>
+      <footer class="foot">
+        <p>© 2026 Walid Orkhis · The stadium is generated in code (Three.js, custom GLSL shaders, GSAP, Lenis). No 3D models were downloaded.</p>
+      </footer>
     </section>
-    <!-- contact section ends here -->
+  </main>
 
+  <!-- Match timeline -->
+  <div class="timeline" aria-hidden="true">
+    <div class="tl-track"><div class="tl-fill" id="tlFill"></div></div>
+    <div class="tl-marks" id="tlMarks"></div>
+  </div>
 
-      <!-- now we will make back to top button when user click on it it will be redirected to top page  -->
-    <button
-      type="button"
-      class="btn btn-floating btn-lg rounded-pill"
-      id="btn-back-to-top"
-    >
-      <i class="bi bi-arrow-up"></i>
-    </button>
+  <noscript><style>#loader{display:none}</style></noscript>
 
-    <!-- footer section starts  -->
-    <footer class="text-center text-muted py-4">
-      <h3 class="text-white pt-4" data-aos="fade-up">Portfolio</h3>
-      <div class="link-group mt-5" data-aos="fade-up">
-        <a href="#home">Home</a>
-        <div class="vr"></div>
-        <a href="#about">About</a>
-        <div class="vr"></div>
-        <a href="#skills">Service</a>
-        <div class="vr"></div>
-        <a href="#portfolio">Portfolio</a>
-        <div class="vr"></div>
-        <a href="#contact">Contact</a>
-      </div>
-      <div class="social-links mt-5" data-aos="fade-up">
-        <button href="" class="rounded-pill dribble">
-          <i class="bi bi-dribbble"></i>
-        </button>
-        <button href="" class="rounded-pill whatsapp">
-          <i class="bi bi-whatsapp"></i>
-        </button>
-        <button href="" class="rounded-pill behance">
-          <i class="bi bi-behance"></i>
-        </button>
-      </div>
-      <hr class="text-muted my-4" />
-
-      <p>Copyright 2022 Portfolio | All Rights Reserved.</p>
-    </footer>
-    <!-- footer section ends here -->
-
-      <!-- bootstrap javascript cdn link  -->
-    <script
-      src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"
-      integrity="sha384-kenU1KFdBIe4zVF0s0G1M5b4hcpxyD9F7jL+jjXkk+Q2h455rYXK/7HAuoJl+0I4"
-      crossorigin="anonymous"
-    ></script>
-
-    <!-- AOS library javascript link  -->
-    <script src="https://unpkg.com/aos@next/dist/aos.js"></script>
-    <script>
-      // initializing AOS library
-      AOS.init({
-        duration: 1000,
-        offset: 50,
-      });
-    </script>
-    <!-- custom js file linking -->
-    <script src="js/script.js"></script>
-    
-  </body>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+  <script type="module" src="js/main.js?v=3"></script>
+</body>
 </html>
