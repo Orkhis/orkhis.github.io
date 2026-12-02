@@ -132,7 +132,8 @@ function updateHUD() {
   navLinks.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
   // journey step focus
   const js = journeyState();
-  steps.forEach((s, i) => s.classList.toggle('is-active', i === js.i && (shots[k]?.type === 'journey')));
+  // card appears as the ball reaches the player (ball travels in during the first ~45% of each step)
+  steps.forEach((s, i) => s.classList.toggle('is-active', i === js.i && (shots[k]?.type === 'journey') && (i === 0 || js.q > 0.36)));
 }
 
 // FUT card tilt
@@ -556,11 +557,11 @@ function init3D() {
     });
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
-  const BALL_R = 0.22;
+  const BALL_R = 0.14;
   const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 20), new THREE.MeshStandardMaterial({ map: ballTex, color: 0xd8dde2, roughness: 0.5, emissive: 0xffffff, emissiveIntensity: 0.05 }));
   ball.position.set(0, BALL_R, 0);
   scene.add(ball);
-  const ballShadow = new THREE.Mesh(shadowGeo, shadowMat); ballShadow.scale.setScalar(0.6); scene.add(ballShadow);
+  const ballShadow = new THREE.Mesh(shadowGeo, shadowMat); ballShadow.scale.setScalar(0.4); scene.add(ballShadow);
   const ballTrail = (() => {
     const n = 40; const g = new THREE.BufferGeometry(); const pos = new Float32Array(n * 3);
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -855,23 +856,28 @@ function init3D() {
     };
   }
   function arcPoint(a, b, t, h) { return a.clone().lerp(b, t).setY(lerp(a.y, b.y, t) + Math.sin(Math.PI * t) * h); }
+  // Each step: the ball travels IN during the first half (from the previous stop), then rests at this stop.
+  // So the card of step i is on screen exactly while the ball is with player i.
+  const TRAVEL = 0.45;
   function journeyPose(i, q) {
-    if (i >= 5) {
-      const r = restPose(5); r.p.lerp(V(46.5, 1.9, -4.5), ease(q)); return r;
+    if (i === 0) return restPose(0);
+    if (q >= TRAVEL) {
+      const r = restPose(Math.min(i, 5));
+      if (i >= 5) r.p.lerp(V(46.5, 1.9, -4.5), ease((q - TRAVEL) / (1 - TRAVEL)));
+      return r;
     }
-    if (q < 0.35) return restPose(i);
-    const t = ease((q - 0.35) / 0.65);
-    const a = STATIONS[i].ballAt, b = i < 4 ? STATIONS[i + 1].ballAt : GOAL_PT;
+    const t = ease(q / TRAVEL), from = i - 1;
+    const a = STATIONS[from].ballAt, b = i < 5 ? STATIONS[i].ballAt : GOAL_PT;
     const d = a.distanceTo(b);
-    const bp = arcPoint(a, b, t, d * (i < 4 ? 0.13 : 0.06));
+    const bp = arcPoint(a, b, t, d * (i < 5 ? 0.13 : 0.06));
     const dir = b.clone().sub(a).setY(0).normalize();
     const chase = { p: bp.clone().addScaledVector(dir, -7.5).add(V(0, 2.4, 0)), t: bp.clone().addScaledVector(dir, 7).add(V(0, 0.4, 0)) };
-    const r0 = restPose(i), r1 = restPose(i + 1);
+    const r0 = restPose(from), r1 = restPose(i);
     const w = Math.pow(Math.sin(Math.PI * t), 0.6);
     return {
       p: r0.p.clone().lerp(r1.p, t).lerp(chase.p, w),
       t: r0.t.clone().lerp(r1.t, t).lerp(chase.t, w),
-      ball: bp, flying: true, shotT: i === 4 ? t : -1,
+      ball: bp, flying: true, shotT: i === 5 ? t : -1,
     };
   }
 
@@ -1070,7 +1076,7 @@ function init3D() {
     const ml = mv.length();
     if (ml > 1e-5) { const axis = V().crossVectors(UP, mv).normalize(); ball.rotateOnWorldAxis(axis, ml / BALL_R); }
     ballShadow.position.set(ball.position.x, 0.02, ball.position.z);
-    ballShadow.scale.setScalar(0.6 + ball.position.y * 0.1);
+    ballShadow.scale.setScalar(0.4 + ball.position.y * 0.08);
     // trail
     trailPts.pop(); trailPts.unshift(ball.position.clone());
     trailPts.forEach((v, i) => ballTrail.pos.set([v.x, v.y, v.z], i * 3));
@@ -1080,7 +1086,7 @@ function init3D() {
 
     // goal event
     const js = shot.type === 'journey' ? journeyState() : null;
-    const scoredNow = (js && (js.i >= 5 || (js.i === 4 && pose.shotT > 0.96))) || ['setpieces-intro', 'proj', 'formation', 'profile', 'others', 'contact'].includes(shot.type);
+    const scoredNow = (js && js.i >= 5 && (js.q >= TRAVEL || pose.shotT > 0.96)) || ['setpieces-intro', 'proj', 'formation', 'profile', 'others', 'contact'].includes(shot.type);
     if (js && !goalScored && scoredNow) {
       goalScored = true; scoreHome.textContent = '1'; netAmp = 1; netT = 0; hypeKick = 1;
       goalFlash.classList.remove('play'); void goalFlash.offsetWidth; goalFlash.classList.add('play');
@@ -1102,7 +1108,7 @@ function init3D() {
     }
 
     // atmosphere
-    const hypeTarget = (js && js.i >= 5) ? 1 : T === 'contact' ? 0.65 : T === 'kickoff' ? 0.3 : 0.14;
+    const hypeTarget = (js && js.i >= 5 && js.q >= TRAVEL) ? 1 : T === 'contact' ? 0.65 : T === 'kickoff' ? 0.3 : 0.14;
     hypeKick *= Math.exp(-dt * 0.6);
     hype += (Math.max(hypeTarget, hypeKick) - hype) * Math.min(1, dt * 2);
     crowdMat.uniforms.uTime.value = clock; crowdMat.uniforms.uHype.value = hype;
