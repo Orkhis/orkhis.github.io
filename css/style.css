@@ -303,3 +303,14 @@ body.no3d #contact { min-height: 100vh; }
 }
 
 .panel p + p { margin-top: 10px; }
+
+/* Club crests on journey cards (replaced by an official logo file if one is present in images/logos/) */
+.step-card { position: relative; }
+.crest {
+  position: absolute; top: -26px; right: 22px; width: 64px; height: 72px; display: grid; place-items: center;
+  background: var(--c); color: #fff; font-family: var(--display); font-size: 17px; letter-spacing: .04em;
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
+  box-shadow: inset 0 0 0 3px rgba(255,255,255,.35);
+}
+.crest.has-logo { background: #fff; clip-path: none; border-radius: 14px; width: 84px; height: 56px; padding: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.crest img { max-width: 100%; max-height: 100%; object-fit: contain; }
