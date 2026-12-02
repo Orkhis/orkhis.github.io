@@ -634,38 +634,80 @@ function init3D() {
   }
   const badgeGeo = new THREE.PlaneGeometry(0.26, 0.13);
   const mixers = [];
-  // Stylised face drawn on a canvas, attached to the head bone
-  const faceMat = (() => {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 288; const g = c.getContext('2d');
-    const skinD = 'rgba(70,40,25,0.55)';
-    // brows
-    g.strokeStyle = '#1a120d'; g.lineWidth = 11; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(58, 92); g.quadraticCurveTo(84, 78, 112, 88); g.stroke();
-    g.beginPath(); g.moveTo(144, 88); g.quadraticCurveTo(172, 78, 198, 92); g.stroke();
-    // eyes
-    for (const x of [86, 170]) {
-      g.fillStyle = '#f6f2ec'; g.beginPath(); g.ellipse(x, 122, 22, 13, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#4a2c17'; g.beginPath(); g.arc(x + 2, 122, 10.5, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#0b0807'; g.beginPath(); g.arc(x + 2, 122, 5, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x + 6, 118, 3, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = '#1a120d'; g.lineWidth = 4; g.beginPath(); g.ellipse(x, 122, 22, 13, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+  // Anime-style head (replaces the mannequin's egg head): lathe skull with chin, painted face, spiky hair
+  const animeHead = (() => {
+    // face texture wrapped around the lathe (u = around, front at canvas centre; v = bottom→top of profile)
+    const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const skin = '#c98d63';
+    g.fillStyle = skin; g.fillRect(0, 0, W, H);
+    const cx = W / 2, ex = W * 0.062, ey = H * 0.52;
+    // soft cheek blush
+    for (const sx of [-1, 1]) {
+      const gr = g.createRadialGradient(cx + sx * W * 0.075, H * 0.62, 0, cx + sx * W * 0.075, H * 0.62, 70);
+      gr.addColorStop(0, 'rgba(220,110,90,0.35)'); gr.addColorStop(1, 'rgba(220,110,90,0)');
+      g.fillStyle = gr; g.fillRect(cx + sx * W * 0.075 - 80, H * 0.62 - 80, 160, 160);
     }
-    // nose
-    g.strokeStyle = skinD; g.lineWidth = 6;
-    g.beginPath(); g.moveTo(130, 130); g.quadraticCurveTo(124, 168, 136, 178); g.stroke();
-    g.beginPath(); g.moveTo(112, 182); g.quadraticCurveTo(128, 192, 146, 182); g.stroke();
-    // mouth
-    g.strokeStyle = '#3b1712'; g.lineWidth = 8;
-    g.beginPath(); g.moveTo(100, 212); g.quadraticCurveTo(128, 232, 158, 210); g.stroke();
-    g.strokeStyle = 'rgba(90,42,34,0.45)'; g.lineWidth = 4;
-    g.beginPath(); g.moveTo(108, 230); g.quadraticCurveTo(128, 244, 150, 230); g.stroke();
-    // short beard shadow
-    g.fillStyle = 'rgba(25,16,12,0.16)';
-    g.beginPath(); g.ellipse(128, 268, 44, 14, 0, 0, Math.PI * 2); g.fill();
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-    return new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false });
+    for (const sx of [-1, 1]) {
+      const x = cx + sx * ex;
+      // eye white
+      g.fillStyle = '#fbf7f2'; g.beginPath(); g.ellipse(x, ey, 50, 62, 0, 0, Math.PI * 2); g.fill();
+      // iris with gradient
+      const ir = g.createLinearGradient(0, ey - 52, 0, ey + 52);
+      ir.addColorStop(0, '#2a160b'); ir.addColorStop(0.55, '#6b3b1c'); ir.addColorStop(1, '#c07a3a');
+      g.fillStyle = ir; g.beginPath(); g.ellipse(x + sx * -4, ey + 4, 36, 50, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#120a06'; g.beginPath(); g.ellipse(x + sx * -4, ey + 6, 16, 24, 0, 0, Math.PI * 2); g.fill();
+      // highlights
+      g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(x + sx * -4 + 14, ey - 18, 12, 15, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(x + sx * -4 - 12, ey + 24, 6, 0, Math.PI * 2); g.fill();
+      // upper lash line (thick, winged outward)
+      g.strokeStyle = '#140c08'; g.lineCap = 'round'; g.lineWidth = 13;
+      g.beginPath(); g.ellipse(x, ey + 4, 56, 66, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+      g.beginPath(); g.moveTo(x + sx * 54, ey - 22); g.lineTo(x + sx * 72, ey - 34); g.stroke();
+      // lower lid hint
+      g.lineWidth = 4; g.strokeStyle = 'rgba(60,30,20,0.6)';
+      g.beginPath(); g.ellipse(x, ey, 46, 58, 0, Math.PI * 0.25, Math.PI * 0.75); g.stroke();
+      // brow
+      g.strokeStyle = '#1b110b'; g.lineWidth = 12;
+      g.beginPath(); g.moveTo(x - sx * 50, ey - 98); g.quadraticCurveTo(x, ey - 120, x + sx * 58, ey - 96); g.stroke();
+    }
+    // nose (small anime shadow) and mouth
+    g.strokeStyle = 'rgba(120,64,38,0.8)'; g.lineWidth = 7; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cx + 4, H * 0.645); g.lineTo(cx - 8, H * 0.665); g.stroke();
+    g.strokeStyle = '#5a2418'; g.lineWidth = 9;
+    g.beginPath(); g.moveTo(cx - 38, H * 0.735); g.quadraticCurveTo(cx, H * 0.765, cx + 38, H * 0.735); g.stroke();
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.offset.x = 0.5; tex.anisotropy = 8;
+    const headMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 });
+    const skinMatH = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.6 });
+    const hairMat2 = new THREE.MeshStandardMaterial({ color: '#1a120d', roughness: 0.85, metalness: 0 });
+    // skull profile (r, y) from chin to crown
+    const prof = [[0.001, -0.135], [0.028, -0.13], [0.058, -0.112], [0.082, -0.08], [0.098, -0.04], [0.108, 0.0], [0.114, 0.04], [0.112, 0.08], [0.098, 0.115], [0.068, 0.14], [0.03, 0.152], [0.001, 0.155]]
+      .map(([r, y]) => new THREE.Vector2(r, y));
+    const skullGeo = new THREE.LatheGeometry(prof, 48); skullGeo.scale(1, 1, 0.94);
+    const earGeo = new THREE.SphereGeometry(0.026, 12, 10); earGeo.scale(0.55, 1, 0.8);
+    // hair: cap + spikes
+    const capGeo = new THREE.SphereGeometry(0.122, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.44); capGeo.scale(1.02, 1, 1.02);
+    const backGeo2 = new THREE.SphereGeometry(0.121, 24, 16, Math.PI, Math.PI, 0, Math.PI * 0.66); backGeo2.scale(1.02, 1, 1.04);
+    const neckGeo = new THREE.CylinderGeometry(0.044, 0.055, 0.18, 16);
+    const spikeGeo = new THREE.ConeGeometry(0.035, 0.12, 6);
+    const spikes = [];
+    for (let i = 0; i < 16; i++) { // crown and back
+      const a = (i / 16) * Math.PI * 2, tilt = 0.75 + (i % 2) * 0.25;
+      if (Math.cos(a) > 0.55) continue; // keep the forehead clear for the fringe
+      spikes.push({ pos: [Math.sin(a) * 0.08, 0.125, Math.cos(a) * 0.08], rot: [Math.cos(a) * tilt, 0, -Math.sin(a) * tilt], s: 0.8 });
+    }
+    for (let i = -2; i <= 2; i++) // short fringe lying on the forehead
+      spikes.push({ pos: [i * 0.03, 0.1, 0.098], rot: [1.8, 0, i * 0.22], s: 0.62 });
+    return () => {
+      const h = new THREE.Group();
+      h.add(new THREE.Mesh(skullGeo, headMat));
+      for (const sx of [-1, 1]) { const e = new THREE.Mesh(earGeo, skinMatH); e.position.set(sx * 0.106, 0.005, -0.005); h.add(e); }
+      const cap = new THREE.Mesh(capGeo, hairMat2); cap.position.set(0, 0.046, -0.006); h.add(cap);
+      const bk = new THREE.Mesh(backGeo2, hairMat2); bk.position.set(0, 0.03, -0.004); h.add(bk);
+      const nk = new THREE.Mesh(neckGeo, skinMatH); nk.position.set(0, -0.165, -0.018); h.add(nk);
+      for (const sp of spikes) { const m = new THREE.Mesh(spikeGeo, hairMat2); m.position.set(...sp.pos); m.rotation.set(...sp.rot); m.scale.setScalar(sp.s); h.add(m); }
+      return h;
+    };
   })();
-  const faceGeo = new THREE.PlaneGeometry(0.13, 0.146);
   const backGeo = new THREE.PlaneGeometry(0.3, 0.3);
   const backMat = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
@@ -711,22 +753,11 @@ function init3D() {
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBind;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = position;');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBind;\n' + kitGLSL)
-          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = kitColor(vBind);');
+          .replace('#include <color_fragment>', '#include <color_fragment>\nif (vBind.y > 1.5 && abs(vBind.x) < 0.11) discard;\ndiffuseColor.rgb = kitColor(vBind);');
       };
       m.needsUpdate = true;
     });
-    const FACE_Y = 1.635;
-    let faceZ = null;
-    gltf.scene.traverse((o) => {
-      if (!o.isSkinnedMesh || /joint/i.test(o.name)) return;
-      const pa = o.geometry.attributes.position;
-      for (let i = 0; i < pa.count; i++) {
-        const y = pa.getY(i), x = pa.getX(i), z = pa.getZ(i);
-        if (Math.abs(x) < 0.03 && Math.abs(y - FACE_Y) < 0.03 && (faceZ === null || z > faceZ)) faceZ = z;
-      }
-    });
     for (const P of players) {
-      P.faceZ = faceZ;
       const model = SkeletonUtils.clone(gltf.scene);
       if (P.club) {
         model.updateMatrixWorld(true);
@@ -739,14 +770,15 @@ function init3D() {
           spine.attach(badge);
         }
       }
-      { // face on the head bone, sitting just in front of the face surface (bind pose)
+      { // anime head on the head bone
         model.updateMatrixWorld(true);
-        const head = model.getObjectByName('mixamorigHead');
-        if (head && P.faceZ != null) {
-          const face = new THREE.Mesh(faceGeo, faceMat);
-          face.position.set(0, FACE_Y, faceZ + 0.006);
-          face.updateMatrixWorld(true);
-          head.attach(face);
+        const hb = model.getObjectByName('mixamorigHead');
+        if (hb) {
+          const head = animeHead();
+          const hp = new THREE.Vector3().setFromMatrixPosition(hb.matrixWorld);
+          head.position.set(0, hp.y + 0.105, hp.z + 0.012);
+          head.updateMatrixWorld(true);
+          hb.attach(head);
         }
       }
       { // name + number on the back
