@@ -58,8 +58,8 @@ $$('.crest[data-logo]').forEach((el) => {
   const tryExt = (exts) => {
     if (!exts.length) return;
     const img = new Image();
-    img.alt = el.textContent + ' logo';
-    img.onload = () => { el.textContent = ''; el.appendChild(img); el.classList.add('has-logo'); };
+    img.alt = el.dataset.logo + ' logo';
+    img.onload = () => { el.textContent = ''; el.appendChild(img); el.hidden = false; };
     img.onerror = () => tryExt(exts.slice(1));
     img.src = `images/logos/${key}.${exts[0]}`;
   };
@@ -582,35 +582,10 @@ function init3D() {
   const hairMat = new THREE.MeshStandardMaterial({ color: 0x0c0a09, roughness: 0.9 });
   const kitCache = {};
   const kit = (hex) => (kitCache[hex] ||= new THREE.MeshStandardMaterial({ color: hex, roughness: 0.8 }));
-  // Club kits: shirt colour + club name printed on the chest, ORKHIS + number on the back
-  const KITS = {
-    prepa:   { shirt: '#24345e', shorts: '#e9edf2', ink: '#ffffff', text: 'JEAN MOULIN', no: 1, ring: '#7fa6ff' },
-    telecom: { shirt: '#5b2d8e', shorts: '#1b1030', ink: '#ffffff', text: 'TÉLÉCOM SE', no: 2, ring: '#c39bff' },
-    total:   { shirt: '#e30613', shorts: '#14317a', ink: '#ffffff', text: 'TOTALENERGIES', no: 3, ring: '#ff6b5e' },
-    akwa:    { shirt: '#0d4f9c', shorts: '#ff8a00', ink: '#ffffff', text: 'AKWA GROUP', no: 4, ring: '#ffb04d' },
-    slb:     { shirt: '#0014dc', shorts: '#000b6e', ink: '#ffffff', text: 'SLB', no: 5, ring: '#5ee0ff' },
-  };
-  const shirtCache = {};
-  function shirtMat(k) {
-    if (shirtCache[k.text]) return shirtCache[k.text];
-    const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
-    g.fillStyle = k.shirt; g.fillRect(0, 0, 512, 256);
-    g.fillStyle = 'rgba(255,255,255,0.08)'; for (let x = 0; x < 512; x += 24) g.fillRect(x, 0, 10, 256);
-    g.fillStyle = k.ink; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const fs = k.text.length > 10 ? 24 : k.text.length > 4 ? 30 : 46;
-    g.font = `900 ${fs}px Arial Black, Arial, sans-serif`; g.fillText(k.text, 256, 112);
-    for (const x of [0, 512]) {
-      g.font = '800 20px Arial, sans-serif'; g.fillText('ORKHIS', x, 78);
-      g.font = '900 64px Arial Black, Arial, sans-serif'; g.fillText(String(k.no), x, 132);
-    }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.offset.x = 0.5; t.anisotropy = 4;
-    return (shirtCache[k.text] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 }));
-  }
-  function makePlayer({ shirt = 0xc9d0d8, shorts = 0x0f1a2e, ring = '#c8ff3e', club = null } = {}) {
-    if (club) { shirt = club.shirt; shorts = club.shorts; ring = club.ring; }
+  function makePlayer({ shirt = 0xc9d0d8, shorts = 0x0f1a2e, ring = '#c8ff3e' } = {}) {
     const g = new THREE.Group();
     const add = (geo, mat, x, y, z, rz = 0, sx = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.z = rz; m.scale.set(sx, 1, sz); g.add(m); return m; };
-    add(G.torso, club ? shirtMat(club) : kit(shirt), 0, 1.28, 0, 0, 1.15, 0.8);
+    add(G.torso, kit(shirt), 0, 1.28, 0, 0, 1.15, 0.8);
     add(G.shorts, kit(shorts), 0, 0.92, 0);
     add(G.leg, skinMat, -0.12, 0.5, 0); add(G.leg, skinMat, 0.12, 0.5, 0);
     add(G.sock, kit(shorts), -0.12, 0.2, 0); add(G.sock, kit(shorts), 0.12, 0.2, 0);
@@ -643,11 +618,11 @@ function init3D() {
 
   /* ---------- journey ---------- */
   const STATIONS = [
-    { name: 'Prépa MPSI / MP', sub: '2020–23', p: V(-40, 0, 10), club: KITS.prepa },
-    { name: 'Télécom Saint-Étienne', sub: '2023–26', p: V(-23, 0, -12), club: KITS.telecom },
-    { name: 'TotalEnergies', sub: '2023', p: V(-6, 0, 13), club: KITS.total },
-    { name: 'Akwa Group', sub: '2025', p: V(13, 0, -10), club: KITS.akwa },
-    { name: 'SLB', sub: '2025–26', p: V(31, 0, 6), club: KITS.slb },
+    { name: 'Prépa MPSI / MP', sub: '2020–23', p: V(-40, 0, 10) },
+    { name: 'Télécom Saint-Étienne', sub: '2023–26', p: V(-23, 0, -12) },
+    { name: 'TotalEnergies', sub: '2023', p: V(-6, 0, 13) },
+    { name: 'Akwa Group', sub: '2025', p: V(13, 0, -10) },
+    { name: 'SLB', sub: '2025–26', p: V(31, 0, 6) },
   ];
   const GOAL_PT = V(53.5, 1.0, 0.9);
   const journeyGroup = new THREE.Group();
@@ -655,12 +630,12 @@ function init3D() {
     const next = i < STATIONS.length - 1 ? STATIONS[i + 1].p : V(52.5, 0, 0);
     s.dir = next.clone().sub(s.p).setY(0).normalize();
     s.side = V().crossVectors(UP, s.dir).normalize();
-    const pl = makePlayer({ club: s.club });
+    const pl = makePlayer({ ring: i === 4 ? '#c8ff3e' : '#5ee0ff' });
     pl.position.copy(s.p).addScaledVector(s.dir, -0.55);
     pl.rotation.y = Math.atan2(s.dir.x, s.dir.z);
     journeyGroup.add(pl);
     s.ballAt = s.p.clone().addScaledVector(s.dir, 0.25).setY(BALL_R);
-    addLabel(`<span class="t-no" style="background:${s.club.shirt};color:#fff">0${i + 1}</span><span class="t-name">${s.name}<small>${s.sub}</small></span>`, s.p.clone().setY(2.55), 'journey');
+    addLabel(`<span class="t-no">0${i + 1}</span><span class="t-name">${s.name}<small>${s.sub}</small></span>`, s.p.clone().setY(2.55), 'journey');
   });
   regGroup('journey', journeyGroup, 1);
   // chalk route on the pitch
@@ -732,8 +707,7 @@ function init3D() {
     P.ballPts = P.world.map((w) => w.clone().setY(BALL_R));
     P.labels = [];
     P.nodes.forEach(([name, type, x, z], i) => {
-      const club = [KITS.slb, KITS.slb, KITS.slb, KITS.akwa, KITS.telecom][k];
-      const pl = makePlayer({ club: { ...club, ring: TYPE_RING[type] } });
+      const pl = makePlayer({ ring: TYPE_RING[type], shorts: 0x13233b });
       pl.position.set(x, 0, z);
       const nxt = P.path.indexOf(i) >= 0 && P.path.indexOf(i) < P.path.length - 1 ? P.world[P.path[P.path.indexOf(i) + 1]] : V(x + 1, 0, z);
       pl.rotation.y = Math.atan2(nxt.x - x, nxt.z - z);
