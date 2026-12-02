@@ -634,6 +634,38 @@ function init3D() {
   }
   const badgeGeo = new THREE.PlaneGeometry(0.26, 0.13);
   const mixers = [];
+  // Stylised face drawn on a canvas, attached to the head bone
+  const faceMat = (() => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 288; const g = c.getContext('2d');
+    const skinD = 'rgba(70,40,25,0.55)';
+    // brows
+    g.strokeStyle = '#1a120d'; g.lineWidth = 11; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(58, 92); g.quadraticCurveTo(84, 78, 112, 88); g.stroke();
+    g.beginPath(); g.moveTo(144, 88); g.quadraticCurveTo(172, 78, 198, 92); g.stroke();
+    // eyes
+    for (const x of [86, 170]) {
+      g.fillStyle = '#f6f2ec'; g.beginPath(); g.ellipse(x, 122, 22, 13, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#4a2c17'; g.beginPath(); g.arc(x + 2, 122, 10.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#0b0807'; g.beginPath(); g.arc(x + 2, 122, 5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x + 6, 118, 3, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#1a120d'; g.lineWidth = 4; g.beginPath(); g.ellipse(x, 122, 22, 13, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+    }
+    // nose
+    g.strokeStyle = skinD; g.lineWidth = 6;
+    g.beginPath(); g.moveTo(130, 130); g.quadraticCurveTo(124, 168, 136, 178); g.stroke();
+    g.beginPath(); g.moveTo(112, 182); g.quadraticCurveTo(128, 192, 146, 182); g.stroke();
+    // mouth
+    g.strokeStyle = '#3b1712'; g.lineWidth = 8;
+    g.beginPath(); g.moveTo(100, 212); g.quadraticCurveTo(128, 232, 158, 210); g.stroke();
+    g.strokeStyle = 'rgba(90,42,34,0.45)'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(108, 230); g.quadraticCurveTo(128, 244, 150, 230); g.stroke();
+    // short beard shadow
+    g.fillStyle = 'rgba(25,16,12,0.16)';
+    g.beginPath(); g.ellipse(128, 268, 44, 14, 0, 0, Math.PI * 2); g.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false });
+  })();
+  const faceGeo = new THREE.PlaneGeometry(0.13, 0.146);
   const backGeo = new THREE.PlaneGeometry(0.3, 0.3);
   const backMat = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
@@ -659,9 +691,11 @@ function init3D() {
           if (ax > 0.395) return NAVY;          // sleeve cuff
           return SHIRT;
         }
-        if (p.y > 1.66 && (p.z < 0.02 || p.y > 1.75)) return HAIR;
+        if (p.y > 1.70 && (p.z < 0.06 || p.y > 1.725)) return HAIR;
+        if (p.y > 1.66 && p.z < 0.0) return HAIR;
+        if (p.y > 1.49 && ax > 0.1 && p.y < 1.58) return SHIRT;   // shoulders
         if (p.y > 1.49) return SKIN;
-        if (p.y > 1.46) return NAVY;            // collar
+        if (p.y > 1.45 && ax < 0.14) return NAVY;  // collar
         if (p.y > 1.0) return SHIRT;
         if (p.y > 0.70) return NAVY;            // shorts
         if (p.y > 0.50) return SKIN;            // knees
@@ -681,7 +715,18 @@ function init3D() {
       };
       m.needsUpdate = true;
     });
+    const FACE_Y = 1.635;
+    let faceZ = null;
+    gltf.scene.traverse((o) => {
+      if (!o.isSkinnedMesh || /joint/i.test(o.name)) return;
+      const pa = o.geometry.attributes.position;
+      for (let i = 0; i < pa.count; i++) {
+        const y = pa.getY(i), x = pa.getX(i), z = pa.getZ(i);
+        if (Math.abs(x) < 0.03 && Math.abs(y - FACE_Y) < 0.03 && (faceZ === null || z > faceZ)) faceZ = z;
+      }
+    });
     for (const P of players) {
+      P.faceZ = faceZ;
       const model = SkeletonUtils.clone(gltf.scene);
       if (P.club) {
         model.updateMatrixWorld(true);
@@ -692,6 +737,16 @@ function init3D() {
           badge.position.set(0, sp.y + 0.03, sp.z + 0.165);
           badge.updateMatrixWorld(true);
           spine.attach(badge);
+        }
+      }
+      { // face on the head bone, sitting just in front of the face surface (bind pose)
+        model.updateMatrixWorld(true);
+        const head = model.getObjectByName('mixamorigHead');
+        if (head && P.faceZ != null) {
+          const face = new THREE.Mesh(faceGeo, faceMat);
+          face.position.set(0, FACE_Y, faceZ + 0.006);
+          face.updateMatrixWorld(true);
+          head.attach(face);
         }
       }
       { // name + number on the back
@@ -973,6 +1028,7 @@ function init3D() {
     const damp = 1 - Math.exp(-dt * (shot.type === 'journey' ? 5.5 : 3.2));
     camPos.lerp(pose.p, damp); camTgt.lerp(pose.t, damp);
     camera.position.copy(camPos); camera.lookAt(camTgt);
+    if (window.__dbg.camOverride) { camera.position.copy(window.__dbg.camOverride.p); camera.lookAt(window.__dbg.camOverride.t); }
 
     // ball
     const bdamp = shot.type === 'journey' || shot.type === 'proj' ? 1 - Math.exp(-dt * 14) : 1 - Math.exp(-dt * 4);
