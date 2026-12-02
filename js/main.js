@@ -9,6 +9,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 /* ---------- helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -582,31 +584,6 @@ function init3D() {
   const hairMat = new THREE.MeshStandardMaterial({ color: 0x0c0a09, roughness: 0.9 });
   const kitCache = {};
   const kit = (hex) => (kitCache[hex] ||= new THREE.MeshStandardMaterial({ color: hex, roughness: 0.8 }));
-  // White kit with the club's official logo on the chest (falls back to the club name if no logo file)
-  const chestCache = {};
-  function chestMat({ logo = null, text = '' }) {
-    const key = (logo || '') + '|' + text;
-    if (chestCache[key]) return chestCache[key];
-    const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
-    const base = () => { g.fillStyle = '#c9d0d8'; g.fillRect(0, 0, 512, 256); };
-    const drawText = () => {
-      g.fillStyle = '#13233b'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = `900 ${text.length > 10 ? 24 : 30}px Arial Black, Arial, sans-serif`; g.fillText(text, 256, 112);
-    };
-    base(); if (!logo) drawText();
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.offset.x = 0.5; t.anisotropy = 4;
-    if (logo) {
-      const img = new Image();
-      img.onload = () => {
-        const w = img.naturalWidth || 300, h = img.naturalHeight || 150;
-        const sc = Math.min(220 / w, 105 / h);
-        base(); g.drawImage(img, 256 - (w * sc) / 2, 110 - (h * sc) / 2, w * sc, h * sc); t.needsUpdate = true;
-      };
-      img.onerror = () => { base(); drawText(); t.needsUpdate = true; };
-      img.src = logo;
-    }
-    return (chestCache[key] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }));
-  }
   const CLUB = {
     prepa: { text: 'JEAN MOULIN' },
     telecom: { logo: 'images/logos/telecom.svg', text: 'TÉLÉCOM SE' },
@@ -614,10 +591,13 @@ function init3D() {
     akwa: { logo: 'images/logos/akwa.png', text: 'AKWA GROUP' },
     slb: { logo: 'images/logos/slb.svg', text: 'SLB' },
   };
+  // Procedural stand-in body; replaced by an animated, rigged mannequin (Xbot) once it has loaded
+  const players = [];
   function makePlayer({ shirt = 0xc9d0d8, shorts = 0x0f1a2e, ring = '#c8ff3e', club = null } = {}) {
     const g = new THREE.Group();
-    const add = (geo, mat, x, y, z, rz = 0, sx = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.z = rz; m.scale.set(sx, 1, sz); g.add(m); return m; };
-    add(G.torso, club ? chestMat(club) : kit(shirt), 0, 1.28, 0, 0, 1.15, 0.8);
+    const body = new THREE.Group(); g.add(body);
+    const add = (geo, mat, x, y, z, rz = 0, sx = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.z = rz; m.scale.set(sx, 1, sz); body.add(m); return m; };
+    add(G.torso, kit(shirt), 0, 1.28, 0, 0, 1.15, 0.8);
     add(G.shorts, kit(shorts), 0, 0.92, 0);
     add(G.leg, skinMat, -0.12, 0.5, 0); add(G.leg, skinMat, 0.12, 0.5, 0);
     add(G.sock, kit(shorts), -0.12, 0.2, 0); add(G.sock, kit(shorts), 0.12, 0.2, 0);
@@ -630,8 +610,59 @@ function init3D() {
     disc.position.y = 0.025; g.add(disc);
     const sh = new THREE.Mesh(shadowGeo, shadowMat); sh.position.y = 0.02; g.add(sh);
     g.userData.ring = ringM;
+    players.push({ g, body, club });
     return g;
   }
+
+  // Club badge printed on the chest: official logo file, or the club name in text
+  const badgeCache = {};
+  function badgeMat(club) {
+    const key = (club.logo || '') + '|' + club.text;
+    if (badgeCache[key]) return badgeCache[key];
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const drawText = () => {
+      g.clearRect(0, 0, 512, 256); g.fillStyle = '#13233b'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = `900 ${club.text.length > 10 ? 56 : 72}px Arial Black, Arial, sans-serif`; g.fillText(club.text, 256, 128, 500); t.needsUpdate = true;
+    };
+    if (club.logo) {
+      const img = new Image();
+      img.onload = () => { const w = img.naturalWidth || 400, h = img.naturalHeight || 280, sc = Math.min(500 / w, 250 / h); g.clearRect(0, 0, 512, 256); g.drawImage(img, 256 - (w * sc) / 2, 128 - (h * sc) / 2, w * sc, h * sc); t.needsUpdate = true; };
+      img.onerror = drawText; img.src = club.logo;
+    } else drawText();
+    return (badgeCache[key] = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, color: 0x000000, emissive: 0xffffff, emissiveIntensity: 0.9, transparent: true, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false }));
+  }
+  const badgeGeo = new THREE.PlaneGeometry(0.26, 0.13);
+  const mixers = [];
+  new GLTFLoader().load('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/Xbot.glb', (gltf) => {
+    const idle = gltf.animations.find((a) => a.name === 'idle') || gltf.animations[0];
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      o.frustumCulled = false;
+      const m = o.material;
+      if (/joint/i.test(m.name)) { m.color.set('#16233a'); m.metalness = 0.4; m.roughness = 0.45; }
+      else { m.color.set('#aab3bd'); m.metalness = 0.05; m.roughness = 0.75; }
+    });
+    for (const P of players) {
+      const model = SkeletonUtils.clone(gltf.scene);
+      if (P.club) {
+        model.updateMatrixWorld(true);
+        const spine = model.getObjectByName('mixamorigSpine2');
+        if (spine) {
+          const badge = new THREE.Mesh(badgeGeo, badgeMat(P.club));
+          const sp = new THREE.Vector3().setFromMatrixPosition(spine.matrixWorld);
+          badge.position.set(0, sp.y + 0.03, sp.z + 0.165);
+          badge.updateMatrixWorld(true);
+          spine.attach(badge);
+        }
+      }
+      P.g.remove(P.body);
+      P.g.add(model);
+      const mixer = new THREE.AnimationMixer(model);
+      const act = mixer.clipAction(idle); act.play(); act.time = Math.random() * idle.duration; act.timeScale = 0.85 + Math.random() * 0.3;
+      mixers.push({ mixer, root: P.g });
+    }
+  }, undefined, () => { /* keep procedural players if the model can't load */ });
 
   /* ---------- labels projected from 3D ---------- */
   const labelLayer = $('#labels');
@@ -919,6 +950,7 @@ function init3D() {
     } else if (!goalScored && scoredNow) { goalScored = true; scoreHome.textContent = '1'; }
     else if (goalScored && !scoredNow) { goalScored = false; scoreHome.textContent = '0'; }
     updateNet(dt);
+    for (const m of mixers) { let o = m.root, vis = true; while (o) { if (!o.visible) { vis = false; break; } o = o.parent; } if (vis) m.mixer.update(dt); }
 
     // groups presence
     const T = shot.type;
