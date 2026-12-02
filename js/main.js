@@ -634,14 +634,52 @@ function init3D() {
   }
   const badgeGeo = new THREE.PlaneGeometry(0.26, 0.13);
   const mixers = [];
+  const backGeo = new THREE.PlaneGeometry(0.3, 0.3);
+  const backMat = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+    g.fillStyle = '#13233b'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '800 40px Arial, sans-serif'; g.fillText('ORKHIS', 128, 46);
+    g.font = '900 150px Arial Black, Arial, sans-serif'; g.fillText('10', 128, 158);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false });
+  })();
   new GLTFLoader().load('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/Xbot.glb', (gltf) => {
     const idle = gltf.animations.find((a) => a.name === 'idle') || gltf.animations[0];
+    // Paint a football kit onto the mannequin from its bind-pose position (T-pose, metres, Y up)
+    const lin = (hex) => { const c = new THREE.Color(hex); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
+    const kitGLSL = `
+      vec3 kitColor(vec3 p){
+        vec3 SKIN=${lin('#8a5a3c')}, HAIR=${lin('#16110e')}, SHIRT=${lin('#e4e8ec')}, NAVY=${lin('#13233b')};
+        vec3 SOCK=${lin('#e4e8ec')}, LIME=${lin('#a8e03a')}, BOOT=${lin('#111418')};
+        float ax = abs(p.x);
+        if (p.y < 0.025) return LIME;
+        if (p.y < 0.11) return BOOT;
+        if (ax > 0.2 && p.y > 1.2) {            // arms (T-pose)
+          if (ax > 0.42) return SKIN;
+          if (ax > 0.395) return NAVY;          // sleeve cuff
+          return SHIRT;
+        }
+        if (p.y > 1.66 && (p.z < 0.02 || p.y > 1.75)) return HAIR;
+        if (p.y > 1.49) return SKIN;
+        if (p.y > 1.46) return NAVY;            // collar
+        if (p.y > 1.0) return SHIRT;
+        if (p.y > 0.70) return NAVY;            // shorts
+        if (p.y > 0.50) return SKIN;            // knees
+        if (p.y > 0.41 && p.y < 0.45) return LIME;
+        return SOCK;
+      }`;
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
       o.frustumCulled = false;
       const m = o.material;
-      if (/joint/i.test(m.name)) { m.color.set('#16233a'); m.metalness = 0.4; m.roughness = 0.45; }
-      else { m.color.set('#aab3bd'); m.metalness = 0.05; m.roughness = 0.75; }
+      m.color.set('#ffffff'); m.metalness = 0; m.roughness = 0.82;
+      m.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBind;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = position;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBind;\n' + kitGLSL)
+          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = kitColor(vBind);');
+      };
+      m.needsUpdate = true;
     });
     for (const P of players) {
       const model = SkeletonUtils.clone(gltf.scene);
@@ -654,6 +692,17 @@ function init3D() {
           badge.position.set(0, sp.y + 0.03, sp.z + 0.165);
           badge.updateMatrixWorld(true);
           spine.attach(badge);
+        }
+      }
+      { // name + number on the back
+        model.updateMatrixWorld(true);
+        const spine = model.getObjectByName('mixamorigSpine2');
+        if (spine) {
+          const back = new THREE.Mesh(backGeo, backMat);
+          const sp = new THREE.Vector3().setFromMatrixPosition(spine.matrixWorld);
+          back.position.set(0, sp.y - 0.02, sp.z - 0.13); back.rotation.y = Math.PI;
+          back.updateMatrixWorld(true);
+          spine.attach(back);
         }
       }
       P.g.remove(P.body);
