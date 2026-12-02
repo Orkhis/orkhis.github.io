@@ -8,6 +8,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 /* ---------- helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -172,12 +173,17 @@ if (!USE3D) {
    3D WORLD
    ========================================================= */
 let renderer, scene, camera, composer, bloom;
+let lastW = innerWidth, lastH = innerHeight;
 function resize3D() {
   if (!renderer) return;
-  camera.aspect = innerWidth / innerHeight;
+  // Mobile URL bars change the height while scrolling: resizing the canvas then clears it (black flash).
+  const c = renderer.domElement, w = c.clientWidth, h = c.clientHeight;
+  if (w === lastW && h === lastH) return;
+  lastW = w; lastH = h;
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-  composer.setSize(innerWidth, innerHeight);
+  renderer.setSize(w, h, false);
+  composer.setSize(w, h);
 }
 
 if (USE3D) init3D();
@@ -185,9 +191,12 @@ if (USE3D) init3D();
 function init3D() {
   loaderPct.textContent = ' 10%';
   const canvas = $('#scene');
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); document.body.classList.add('no3d'); });
+  canvas.addEventListener('webglcontextrestored', () => location.reload());
   renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.3 : 1.75));
-  renderer.setSize(innerWidth, innerHeight);
+  lastW = canvas.clientWidth; lastH = canvas.clientHeight;
+  renderer.setSize(lastW, lastH, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -196,12 +205,22 @@ function init3D() {
   scene.background = new THREE.Color(0x03060c);
   scene.fog = new THREE.FogExp2(0x060b16, 0.0058);
 
-  camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 900);
+  camera = new THREE.PerspectiveCamera(42, lastW / lastH, 0.1, 900);
   camera.position.set(0, 120, 30);
 
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.75, 0.5, 0.9);
+  // Guard: a single NaN/Inf pixel gets spread by bloom into a black flash. Replace them before bloom.
+  composer.addPass(new ShaderPass({
+    uniforms: { tDiffuse: { value: null } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+      void main(){ vec4 c = texture2D(tDiffuse, vUv);
+        if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0,0.0,0.0,1.0);
+        gl_FragColor = vec4(clamp(c.rgb, 0.0, 64.0), 1.0); }`,
+  }));
+  composer.setSize(lastW, lastH);
+  bloom = new UnrealBloomPass(new THREE.Vector2(lastW, lastH), 0.75, 0.5, 0.9);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -409,7 +428,7 @@ function init3D() {
         vOn = pick * smoothstep(0.0, 0.02, f) * (1.0 - smoothstep(0.03, 0.11, f));
         vec4 mv = modelViewMatrix * vec4(position + vec3(0.0, 0.9, 0.0), 1.0);
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = vOn * 260.0 * uPR / -mv.z;
+        gl_PointSize = clamp(vOn * 260.0 * uPR / max(-mv.z, 0.5), 0.0, 64.0);
       }`,
     fragmentShader: `varying float vOn; void main(){ float d = length(gl_PointCoord-0.5); float a = smoothstep(0.5,0.0,d); gl_FragColor = vec4(vec3(4.0), a*vOn); }`,
   });
@@ -759,7 +778,7 @@ function init3D() {
       void main(){ vec3 p = position; p.y = mod(p.y + uTime*(0.25 + aSeed*0.5), 18.0) + 0.3;
         p.x += sin(uTime*0.3 + aSeed*20.0)*1.6; p.z += cos(uTime*0.25 + aSeed*13.0)*1.2;
         vec4 mv = modelViewMatrix*vec4(p,1.0); gl_Position = projectionMatrix*mv;
-        gl_PointSize = 55.0*uPR*(0.4 + aSeed)/-mv.z;
+        gl_PointSize = clamp(55.0*uPR*(0.4 + aSeed)/max(-mv.z, 0.5), 0.0, 40.0);
         vA = uAmt*(0.35 + 0.65*(0.5 + 0.5*sin(uTime*2.0 + aSeed*40.0))) * smoothstep(18.3, 14.0, p.y); }`,
     fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord-0.5); float a = smoothstep(0.5,0.0,d); gl_FragColor = vec4(vec3(0.45,1.1,1.4)*1.6, a*vA); }`,
   });
@@ -862,7 +881,7 @@ function init3D() {
     PROJECTS.forEach((_, i) => { groups['proj' + i].target = (T === 'proj' && shot.proj === i) || (T === 'setpieces-intro' && i === 0 && p > 0.5) ? 1 : 0; });
     for (const g of Object.values(groups)) {
       g.cur += (g.target - g.cur) * Math.min(1, dt * 5);
-      const s = Math.max(0.001, ease(clamp(g.cur)));
+      const s = Math.max(0.02, ease(clamp(g.cur)));
       g.obj.scale.set(1, s, 1);
       g.obj.visible = g.cur > 0.01;
     }

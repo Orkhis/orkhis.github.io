@@ -8,7 +8,7 @@
   --lime: #c8ff3e;
   --cyan: #5ee0ff;
   --line: rgba(255, 255, 255, 0.12);
-  --glass: rgba(6, 11, 20, 0.66);
+  --glass: rgba(6, 11, 20, 0.84);
   --display: "Anton", "Impact", sans-serif;
   --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
@@ -32,7 +32,7 @@ strong { color: #fff; font-weight: 600; }
 ::selection { background: var(--lime); color: #000; }
 
 /* ---------- Stage layers ---------- */
-#scene { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 0; }
+#scene { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100lvh; display: block; z-index: 0; }
 #labels { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
 #vignette {
   position: fixed; inset: 0; z-index: 1; pointer-events: none;
@@ -91,7 +91,7 @@ main { position: relative; z-index: 2; }
 .btn {
   display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px;
   border-radius: 999px; border: 1px solid rgba(255,255,255,.22); font-weight: 600; font-size: 14px;
-  background: rgba(255,255,255,.04); backdrop-filter: blur(8px);
+  background: rgba(8,13,24,.6);
   transition: transform .25s ease, background .25s, border-color .25s, color .25s;
 }
 .btn:hover { transform: translateY(-2px); border-color: var(--lime); color: var(--lime); }
@@ -113,7 +113,6 @@ main { position: relative; z-index: 2; }
 /* ---------- Panels ---------- */
 .panel {
   background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius);
-  backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
   padding: 30px 32px; box-shadow: 0 30px 80px rgba(0,0,0,.35);
 }
 .kicker { font-family: var(--mono); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--lime); margin-bottom: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
