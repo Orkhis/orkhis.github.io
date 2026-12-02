@@ -582,10 +582,42 @@ function init3D() {
   const hairMat = new THREE.MeshStandardMaterial({ color: 0x0c0a09, roughness: 0.9 });
   const kitCache = {};
   const kit = (hex) => (kitCache[hex] ||= new THREE.MeshStandardMaterial({ color: hex, roughness: 0.8 }));
-  function makePlayer({ shirt = 0xc9d0d8, shorts = 0x0f1a2e, ring = '#c8ff3e' } = {}) {
+  // White kit with the club's official logo on the chest (falls back to the club name if no logo file)
+  const chestCache = {};
+  function chestMat({ logo = null, text = '' }) {
+    const key = (logo || '') + '|' + text;
+    if (chestCache[key]) return chestCache[key];
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+    const base = () => { g.fillStyle = '#c9d0d8'; g.fillRect(0, 0, 512, 256); };
+    const drawText = () => {
+      g.fillStyle = '#13233b'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = `900 ${text.length > 10 ? 24 : 30}px Arial Black, Arial, sans-serif`; g.fillText(text, 256, 112);
+    };
+    base(); if (!logo) drawText();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.offset.x = 0.5; t.anisotropy = 4;
+    if (logo) {
+      const img = new Image();
+      img.onload = () => {
+        const w = img.naturalWidth || 300, h = img.naturalHeight || 150;
+        const sc = Math.min(220 / w, 105 / h);
+        base(); g.drawImage(img, 256 - (w * sc) / 2, 110 - (h * sc) / 2, w * sc, h * sc); t.needsUpdate = true;
+      };
+      img.onerror = () => { base(); drawText(); t.needsUpdate = true; };
+      img.src = logo;
+    }
+    return (chestCache[key] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }));
+  }
+  const CLUB = {
+    prepa: { text: 'JEAN MOULIN' },
+    telecom: { logo: 'images/logos/telecom.svg', text: 'TÉLÉCOM SE' },
+    total: { logo: 'images/logos/total.svg', text: 'TOTALENERGIES' },
+    akwa: { logo: 'images/logos/akwa.png', text: 'AKWA GROUP' },
+    slb: { logo: 'images/logos/slb.svg', text: 'SLB' },
+  };
+  function makePlayer({ shirt = 0xc9d0d8, shorts = 0x0f1a2e, ring = '#c8ff3e', club = null } = {}) {
     const g = new THREE.Group();
     const add = (geo, mat, x, y, z, rz = 0, sx = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.z = rz; m.scale.set(sx, 1, sz); g.add(m); return m; };
-    add(G.torso, kit(shirt), 0, 1.28, 0, 0, 1.15, 0.8);
+    add(G.torso, club ? chestMat(club) : kit(shirt), 0, 1.28, 0, 0, 1.15, 0.8);
     add(G.shorts, kit(shorts), 0, 0.92, 0);
     add(G.leg, skinMat, -0.12, 0.5, 0); add(G.leg, skinMat, 0.12, 0.5, 0);
     add(G.sock, kit(shorts), -0.12, 0.2, 0); add(G.sock, kit(shorts), 0.12, 0.2, 0);
@@ -630,7 +662,7 @@ function init3D() {
     const next = i < STATIONS.length - 1 ? STATIONS[i + 1].p : V(52.5, 0, 0);
     s.dir = next.clone().sub(s.p).setY(0).normalize();
     s.side = V().crossVectors(UP, s.dir).normalize();
-    const pl = makePlayer({ ring: i === 4 ? '#c8ff3e' : '#5ee0ff' });
+    const pl = makePlayer({ ring: i === 4 ? '#c8ff3e' : '#5ee0ff', club: [CLUB.prepa, CLUB.telecom, CLUB.total, CLUB.akwa, CLUB.slb][i] });
     pl.position.copy(s.p).addScaledVector(s.dir, -0.55);
     pl.rotation.y = Math.atan2(s.dir.x, s.dir.z);
     journeyGroup.add(pl);
@@ -707,7 +739,7 @@ function init3D() {
     P.ballPts = P.world.map((w) => w.clone().setY(BALL_R));
     P.labels = [];
     P.nodes.forEach(([name, type, x, z], i) => {
-      const pl = makePlayer({ ring: TYPE_RING[type], shorts: 0x13233b });
+      const pl = makePlayer({ ring: TYPE_RING[type], shorts: 0x13233b, club: [CLUB.slb, CLUB.slb, CLUB.slb, CLUB.akwa, CLUB.telecom][k] });
       pl.position.set(x, 0, z);
       const nxt = P.path.indexOf(i) >= 0 && P.path.indexOf(i) < P.path.length - 1 ? P.world[P.path[P.path.indexOf(i) + 1]] : V(x + 1, 0, z);
       pl.rotation.y = Math.atan2(nxt.x - x, nxt.z - z);
